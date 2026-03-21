@@ -1,110 +1,254 @@
-import React, { useState } from 'react';
-import { X } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess Who?</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-const faces = [
-  'Alex', 'Bailey', 'Casey', 'Dylan', 'Emma', 'Frank',
-  'Grace', 'Henry', 'Iris', 'Jack', 'Kate', 'Leo',
-  'Maya', 'Noah', 'Olivia', 'Parker', 'Quinn', 'Riley',
-  'Sam', 'Taylor', 'Uma', 'Victor', 'Whitney', 'Xavier',
-  'Yara', 'Zoe', 'Adrian', 'Blake', 'Cameron', 'Devon'
-];
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #e9d5ff 0%, #dbeafe 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
 
-export default function GuessWho() {
-  const [boardA, setBoardA] = useState(new Set());
-  const [boardB, setBoardB] = useState(new Set());
-  const [activeBoard, setActiveBoard] = useState('A');
+        .container {
+            max-width: 90rem;
+            margin: 0 auto;
+        }
 
-  const toggleFace = (name) => {
-    if (activeBoard === 'A') {
-      const newBoard = new Set(boardA);
-      if (newBoard.has(name)) {
-        newBoard.delete(name);
-      } else {
-        newBoard.add(name);
-      }
-      setBoardA(newBoard);
-    } else {
-      const newBoard = new Set(boardB);
-      if (newBoard.has(name)) {
-        newBoard.delete(name);
-      } else {
-        newBoard.add(name);
-      }
-      setBoardB(newBoard);
-    }
-  };
+        h1 {
+            font-size: 2.25rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            color: #3f0f5c;
+        }
 
-  const reset = () => {
-    setBoardA(new Set());
-    setBoardB(new Set());
-  };
+        .subtitle {
+            text-align: center;
+            color: #374151;
+            margin-bottom: 1.5rem;
+        }
 
-  const renderBoard = (board, boardName) => {
-    return (
-      <div className="flex-1">
-        <h2 className="text-2xl font-bold mb-4 text-center">Board {boardName}</h2>
-        <div className="grid grid-cols-5 gap-3">
-          {faces.map((face) => {
-            const isEliminated = board.has(face);
-            return (
-              <button
-                key={face}
-                onClick={() => toggleFace(face)}
-                className={`aspect-square rounded-lg font-bold text-sm flex items-center justify-center transition-all ${
-                  isEliminated
-                    ? 'bg-red-200 text-red-700 line-through cursor-pointer hover:bg-red-300'
-                    : 'bg-blue-100 text-blue-900 cursor-pointer hover:bg-blue-200'
-                }`}
-              >
-                {face}
-              </button>
-            );
-          })}
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 0.5rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .board-btn {
+            background-color: #d1d5db;
+            color: #374151;
+        }
+
+        .board-btn:hover:not(.active) {
+            background-color: #9ca3af;
+        }
+
+        .board-btn.active {
+            background-color: #9333ea;
+            color: white;
+        }
+
+        .reset-btn {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background-color: #dc2626;
+        }
+
+        .boards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .boards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .board {
+            flex: 1;
+        }
+
+        .board h2 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .board-a h2 {
+            color: #1e40af;
+        }
+
+        .board-b h2 {
+            color: #1e40af;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.75rem;
+        }
+
+        .face {
+            aspect-ratio: 1;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.25rem;
+        }
+
+        .face.active {
+            background-color: #dbeafe;
+            color: #1e3a8a;
+        }
+
+        .face.active:hover {
+            background-color: #bfdbfe;
+        }
+
+        .face.eliminated {
+            background-color: #fecaca;
+            color: #b91c1c;
+            text-decoration: line-through;
+        }
+
+        .face.eliminated:hover {
+            background-color: #fca5a5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Guess Who?</h1>
+        <p class="subtitle">Click faces to eliminate them</p>
+
+        <div class="controls">
+            <button class="board-btn active" id="btnA">Edit Board A</button>
+            <button class="board-btn" id="btnB">Edit Board B</button>
+            <button class="reset-btn" id="btnReset">Reset All</button>
         </div>
-      </div>
-    );
-  };
 
-  return (
-    <div className="w-full min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-4xl font-bold text-center mb-2 text-purple-900">Guess Who?</h1>
-        <p className="text-center text-gray-700 mb-6">Click faces to eliminate them</p>
-
-        <div className="mb-6 flex gap-4 justify-center">
-          <button
-            onClick={() => setActiveBoard('A')}
-            className={`px-6 py-2 rounded-lg font-bold transition-all ${
-              activeBoard === 'A'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
-            }`}
-          >
-            Edit Board A
-          </button>
-          <button
-            onClick={() => setActiveBoard('B')}
-            className={`px-6 py-2 rounded-lg font-bold transition-all ${
-              activeBoard === 'B'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
-            }`}
-          >
-            Edit Board B
-          </button>
-          <button
-            onClick={reset}
-            className="px-6 py-2 rounded-lg font-bold bg-red-500 text-white hover:bg-red-600 transition-all"
-          >
-            Reset All
-          </button>
+        <div class="boards">
+            <div class="board board-a">
+                <h2>Board A</h2>
+                <div class="grid" id="grid-a"></div>
+            </div>
+            <div class="board board-b">
+                <h2>Board B</h2>
+                <div class="grid" id="grid-b"></div>
+            </div>
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {renderBoard(boardA, 'A')}
-          {renderBoard(boardB, 'B')}
-        </div>
-      </div>
     </div>
-  );
-}
+
+    <script>
+        const faces = [
+            'Alex', 'Bailey', 'Casey', 'Dylan', 'Emma', 'Frank',
+            'Grace', 'Henry', 'Iris', 'Jack', 'Kate', 'Leo',
+            'Maya', 'Noah', 'Olivia', 'Parker', 'Quinn', 'Riley',
+            'Sam', 'Taylor', 'Uma', 'Victor', 'Whitney', 'Xavier',
+            'Yara', 'Zoe', 'Adrian', 'Blake', 'Cameron', 'Devon'
+        ];
+
+        let boardA = new Set();
+        let boardB = new Set();
+        let activeBoard = 'A';
+
+        function setActiveBoard(board) {
+            activeBoard = board;
+            document.getElementById('btnA').classList.toggle('active', board === 'A');
+            document.getElementById('btnB').classList.toggle('active', board === 'B');
+        }
+
+        function toggleFace(name) {
+            const board = activeBoard === 'A' ? boardA : boardB;
+            if (board.has(name)) {
+                board.delete(name);
+            } else {
+                board.add(name);
+            }
+            render();
+        }
+
+        function resetAll() {
+            boardA.clear();
+            boardB.clear();
+            render();
+        }
+
+        function render() {
+            renderBoard('A', boardA);
+            renderBoard('B', boardB);
+        }
+
+        function renderBoard(boardName, board) {
+            const gridId = 'grid-' + boardName.toLowerCase();
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = '';
+
+            faces.forEach(function(face) {
+                const btn = document.createElement('button');
+                btn.className = 'face';
+                btn.textContent = face;
+                btn.addEventListener('click', function() {
+                    toggleFace(face);
+                });
+
+                if (board.has(face)) {
+                    btn.classList.add('eliminated');
+                } else {
+                    btn.classList.add('active');
+                }
+
+                grid.appendChild(btn);
+            });
+        }
+
+        document.getElementById('btnA').addEventListener('click', function() {
+            setActiveBoard('A');
+        });
+
+        document.getElementById('btnB').addEventListener('click', function() {
+            setActiveBoard('B');
+        });
+
+        document.getElementById('btnReset').addEventListener('click', function() {
+            resetAll();
+        });
+
+        render();
+    </script>
+</body>
+</html>
