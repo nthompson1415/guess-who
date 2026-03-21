@@ -1,0 +1,110 @@
+import React, { useState } from 'react';
+import { X } from 'lucide-react';
+
+const faces = [
+  'Alex', 'Bailey', 'Casey', 'Dylan', 'Emma', 'Frank',
+  'Grace', 'Henry', 'Iris', 'Jack', 'Kate', 'Leo',
+  'Maya', 'Noah', 'Olivia', 'Parker', 'Quinn', 'Riley',
+  'Sam', 'Taylor', 'Uma', 'Victor', 'Whitney', 'Xavier',
+  'Yara', 'Zoe', 'Adrian', 'Blake', 'Cameron', 'Devon'
+];
+
+export default function GuessWho() {
+  const [boardA, setBoardA] = useState(new Set());
+  const [boardB, setBoardB] = useState(new Set());
+  const [activeBoard, setActiveBoard] = useState('A');
+
+  const toggleFace = (name) => {
+    if (activeBoard === 'A') {
+      const newBoard = new Set(boardA);
+      if (newBoard.has(name)) {
+        newBoard.delete(name);
+      } else {
+        newBoard.add(name);
+      }
+      setBoardA(newBoard);
+    } else {
+      const newBoard = new Set(boardB);
+      if (newBoard.has(name)) {
+        newBoard.delete(name);
+      } else {
+        newBoard.add(name);
+      }
+      setBoardB(newBoard);
+    }
+  };
+
+  const reset = () => {
+    setBoardA(new Set());
+    setBoardB(new Set());
+  };
+
+  const renderBoard = (board, boardName) => {
+    return (
+      <div className="flex-1">
+        <h2 className="text-2xl font-bold mb-4 text-center">Board {boardName}</h2>
+        <div className="grid grid-cols-5 gap-3">
+          {faces.map((face) => {
+            const isEliminated = board.has(face);
+            return (
+              <button
+                key={face}
+                onClick={() => toggleFace(face)}
+                className={`aspect-square rounded-lg font-bold text-sm flex items-center justify-center transition-all ${
+                  isEliminated
+                    ? 'bg-red-200 text-red-700 line-through cursor-pointer hover:bg-red-300'
+                    : 'bg-blue-100 text-blue-900 cursor-pointer hover:bg-blue-200'
+                }`}
+              >
+                {face}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="w-full min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 p-8">
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-4xl font-bold text-center mb-2 text-purple-900">Guess Who?</h1>
+        <p className="text-center text-gray-700 mb-6">Click faces to eliminate them</p>
+
+        <div className="mb-6 flex gap-4 justify-center">
+          <button
+            onClick={() => setActiveBoard('A')}
+            className={`px-6 py-2 rounded-lg font-bold transition-all ${
+              activeBoard === 'A'
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+            }`}
+          >
+            Edit Board A
+          </button>
+          <button
+            onClick={() => setActiveBoard('B')}
+            className={`px-6 py-2 rounded-lg font-bold transition-all ${
+              activeBoard === 'B'
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+            }`}
+          >
+            Edit Board B
+          </button>
+          <button
+            onClick={reset}
+            className="px-6 py-2 rounded-lg font-bold bg-red-500 text-white hover:bg-red-600 transition-all"
+          >
+            Reset All
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {renderBoard(boardA, 'A')}
+          {renderBoard(boardB, 'B')}
+        </div>
+      </div>
+    </div>
+  );
+}
