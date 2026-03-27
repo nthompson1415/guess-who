@@ -1,10 +1,4 @@
-        const faces = [
-            'Aurora', 'Blaze', 'Cedar', 'Delta', 'Echo', 'Fable',
-            'Gale', 'Haven', 'Ivy', 'Jade', 'Kora', 'Luna',
-            'Muse', 'Nova', 'Onyx', 'Pulse', 'Quest', 'River',
-            'Sage', 'Trace', 'Unity', 'Vibe', 'Wave', 'Xeno',
-            'Yara', 'Zenith', 'Apex', 'Bliss', 'Cosmos', 'Dune'
-        ];<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -201,40 +195,34 @@
     </div>
 
     <script>
-        const faces = [
-            'Alex', 'Bailey', 'Casey', 'Dylan', 'Emma', 'Frank',
-            'Grace', 'Henry', 'Iris', 'Jack', 'Kate', 'Leo',
-            'Maya', 'Noah', 'Olivia', 'Parker', 'Quinn', 'Riley',
-            'Sam', 'Taylor', 'Uma', 'Victor', 'Whitney', 'Xavier',
-            'Yara', 'Zoe', 'Adrian', 'Blake', 'Cameron', 'Devon'
-        ];
+        var faces = ['Aurora', 'Blaze', 'Cedar', 'Delta', 'Echo', 'Fable', 'Gale', 'Haven', 'Ivy', 'Jade', 'Kora', 'Luna', 'Muse', 'Nova', 'Onyx', 'Pulse', 'Quest', 'River', 'Sage', 'Trace', 'Unity', 'Vibe', 'Wave', 'Xeno', 'Yara', 'Zenith', 'Apex', 'Bliss', 'Cosmos', 'Dune'];
 
-        let boardA = new Set();
-        let boardB = new Set();
-        let activeBoard = 'A';
+        var boardA = new Set();
+        var boardB = new Set();
+        var activeBoard = 'A';
 
         function setActiveBoard(board) {
             activeBoard = board;
             document.getElementById('btnA').classList.toggle('active', board === 'A');
             document.getElementById('btnB').classList.toggle('active', board === 'B');
             
-            const boardsContainer = document.getElementById('boards');
-            const boardA = document.querySelector('.board-a');
-            const boardB = document.querySelector('.board-b');
+            var boardsContainer = document.getElementById('boards');
+            var boardAEl = document.querySelector('.board-a');
+            var boardBEl = document.querySelector('.board-b');
             
             if (board === 'A') {
-                boardA.classList.remove('hidden');
-                boardB.classList.add('hidden');
+                boardAEl.classList.remove('hidden');
+                boardBEl.classList.add('hidden');
                 boardsContainer.classList.add('player-view');
             } else {
-                boardA.classList.add('hidden');
-                boardB.classList.remove('hidden');
+                boardAEl.classList.add('hidden');
+                boardBEl.classList.remove('hidden');
                 boardsContainer.classList.add('player-view');
             }
         }
 
         function toggleFace(name) {
-            const board = activeBoard === 'A' ? boardA : boardB;
+            var board = activeBoard === 'A' ? boardA : boardB;
             if (board.has(name)) {
                 board.delete(name);
             } else {
@@ -255,25 +243,28 @@
         }
 
         function renderBoard(boardName, board) {
-            const gridId = 'grid-' + boardName.toLowerCase();
-            const grid = document.getElementById(gridId);
+            var gridId = 'grid-' + boardName.toLowerCase();
+            var grid = document.getElementById(gridId);
             grid.innerHTML = '';
 
-            faces.forEach(function(face, index) {
-                const btn = document.createElement('button');
+            for (var i = 0; i < faces.length; i++) {
+                var face = faces[i];
+                var btn = document.createElement('button');
                 btn.className = 'face';
                 
-                const avatarUrl = 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(face);
+                var avatarUrl = 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + i;
                 btn.style.backgroundImage = 'url(' + avatarUrl + ')';
                 
-                const nameDiv = document.createElement('div');
+                var nameDiv = document.createElement('div');
                 nameDiv.className = 'face-name';
                 nameDiv.textContent = face;
                 btn.appendChild(nameDiv);
                 
-                btn.addEventListener('click', function() {
-                    toggleFace(face);
-                });
+                btn.addEventListener('click', (function(f) {
+                    return function() {
+                        toggleFace(f);
+                    };
+                })(face));
 
                 if (board.has(face)) {
                     btn.classList.add('eliminated');
@@ -282,7 +273,7 @@
                 }
 
                 grid.appendChild(btn);
-            });
+            }
         }
 
         document.getElementById('btnA').addEventListener('click', function() {
