@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Guess Who?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1c1418; --bg2:#2a1c24; --plum:#3b2233; --rust:#7a3b2e;
+  --cream:#fff7ed; --cream2:#ffe8d6; --ink:#2b1f2d; --ink-soft:#6b5563;
+  --peach:#ff9a76; --coral:#ff6b6b; --gold:#ffc861; --sage:#7fb69a;
+  --line:rgba(255,247,237,.14);
+  --tile-r:16px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Outfit',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  color:var(--cream);
+  background:
+    radial-gradient(1200px 700px at 12% -10%, #4a2340 0%, transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, #6d3327 0%, transparent 55%),
+    radial-gradient(900px 900px at 50% 120%, #2f1b2b 0%, transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  min-height:100%;
+  padding:0 0 calc(1rem + var(--safe-b));
+  overscroll-behavior-y:contain;
+}
+
+/* ---------- header ---------- */
+.top{
+  position:sticky;top:0;z-index:40;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:linear-gradient(180deg,rgba(28,20,24,.92),rgba(28,20,24,.62));
+  border-bottom:1px solid var(--line);
+  padding:.55rem .8rem .5rem;
+}
+.top-row{display:flex;align-items:center;gap:.6rem;max-width:1400px;margin:0 auto}
+h1{
+  font-family:'Fraunces',Georgia,serif;font-weight:800;font-size:clamp(1.05rem,4.2vw,1.6rem);
+  letter-spacing:-.02em;line-height:1;white-space:nowrap;
+  background:linear-gradient(92deg,var(--gold),var(--peach) 55%,var(--coral));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.spacer{flex:1}
+.chip{
+  display:inline-flex;align-items:center;gap:.35rem;
+  background:rgba(255,247,237,.09);border:1px solid var(--line);
+  padding:.3rem .6rem;border-radius:999px;font-size:.78rem;font-weight:600;
+  white-space:nowrap;
+}
+.chip b{font-family:'Fraunces',serif;letter-spacing:.12em;color:var(--gold);font-size:.85rem}
+.chip.count b{color:var(--peach)}
+#codeChip{cursor:pointer;transition:transform .15s,background .15s}
+#codeChip:active{transform:scale(.94)}
+
+/* ---------- toolbar ---------- */
+.bar{
+  display:flex;gap:.4rem;align-items:center;max-width:1400px;margin:.5rem auto 0;
+  overflow-x:auto;scrollbar-width:none;padding-bottom:.15rem;
+}
+.bar::-webkit-scrollbar{display:none}
+/* on phones, wrap to a second row instead of hiding controls behind a silent scroll */
+@media(max-width:760px){
+  .bar{flex-wrap:wrap;overflow:visible;gap:.35rem}
+  .bar .btn{font-size:.75rem;padding:.44rem .7rem}
+  .sep{display:none}
+  #btnMine,#btnQ{flex:1 1 auto}
+}
+.btn{
+  font-family:inherit;font-size:.8rem;font-weight:600;color:var(--cream);
+  background:rgba(255,247,237,.08);border:1px solid var(--line);
+  padding:.5rem .8rem;border-radius:999px;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:.35rem;
+  transition:transform .12s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s,opacity .18s;
+}
+.btn:hover{background:rgba(255,247,237,.16)}
+.btn:active{transform:scale(.93)}
+.btn:disabled{opacity:.32;cursor:default}
+.btn:disabled:hover{background:rgba(255,247,237,.08)}
+.btn.primary{
+  background:linear-gradient(140deg,var(--gold),var(--peach));
+  color:#3a2015;border-color:transparent;font-weight:700;
+  box-shadow:0 3px 14px rgba(255,154,118,.3);
+}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.armed{
+  background:linear-gradient(140deg,#fff,var(--gold));color:#3a2015;
+  animation:pulse 1.1s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,200,97,.6)}50%{box-shadow:0 0 0 9px rgba(255,200,97,0)}}
+.btn.q{background:linear-gradient(140deg,#8e6bb3,#5d7fc4);border-color:transparent;color:#fff}
+.sep{width:1px;height:20px;background:var(--line);flex:none;margin:0 .15rem}
+
+/* ---------- board ---------- */
+.wrap{max-width:1400px;margin:0 auto;padding:.85rem .8rem 0}
+/* on big screens the 3-row board is shorter than the viewport -- centre it
+   rather than leaving a slab of dead space underneath. Large screens only:
+   centring an overflowing column would push its top out of reach. */
+@media(min-width:960px){
+  .wrap{min-height:calc(100vh - 9.5rem);display:flex;flex-direction:column;justify-content:center}
+}
+.grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;
+  perspective:1100px;
+}
+@media(min-width:480px){.grid{grid-template-columns:repeat(5,1fr);gap:.65rem}}
+@media(min-width:700px){.grid{grid-template-columns:repeat(6,1fr);gap:.7rem}}
+@media(min-width:960px){.grid{grid-template-columns:repeat(8,1fr)}}
+@media(min-width:1240px){.grid{grid-template-columns:repeat(10,1fr)}}
+
+.tile{
+  position:relative;border:0;padding:0;background:none;cursor:pointer;
+  font-family:inherit;display:block;
+  animation:pop .42s cubic-bezier(.34,1.56,.64,1) backwards;
+}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.86)}to{opacity:1;transform:none}}
+.inner{
+  position:relative;display:block;border-radius:var(--tile-r);overflow:hidden;
+  background:linear-gradient(165deg,var(--cream),var(--cream2));
+  box-shadow:0 2px 0 rgba(0,0,0,.35),0 6px 16px rgba(0,0,0,.32);
+  transform-origin:50% 100%;
+  transition:transform .5s cubic-bezier(.5,-0.3,.4,1.3),filter .4s ease,box-shadow .3s;
+  will-change:transform;
+}
+.tile:hover .inner{transform:translateY(-3px) scale(1.02)}
+.tile:active .inner{transform:scale(.96)}
+.art{display:block;position:relative;aspect-ratio:1/1;overflow:hidden}
+.art svg{width:100%;height:100%;display:block}
+.name{
+  display:block;text-align:center;font-weight:700;color:var(--ink);
+  font-size:clamp(.6rem,2.3vw,.78rem);padding:.18rem .1rem .32rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-top:1px solid rgba(43,31,45,.09);
+}
+
+/* eliminated: the tile physically flips down like the real toy */
+.tile.out .inner{
+  transform:rotateX(-74deg) translateY(6%);
+  filter:grayscale(1) brightness(.62) contrast(.85);
+  box-shadow:0 1px 0 rgba(0,0,0,.4);
+}
+.tile.out:hover .inner{transform:rotateX(-62deg) translateY(5%);filter:grayscale(1) brightness(.78)}
+/* dark plate + white text so the name stays readable through the grayscale filter */
+.tile.out .name{background:rgba(0,0,0,.66);color:#fff;border-top-color:transparent}
+
+/* my secret person */
+.star{
+  position:absolute;top:5px;right:5px;z-index:3;
+  width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(140deg,#fff2c2,var(--gold));
+  color:#6b4a10;font-size:.72rem;line-height:22px;text-align:center;font-weight:800;
+  box-shadow:0 2px 8px rgba(0,0,0,.4);
+  transform:scale(0);transition:transform .34s cubic-bezier(.34,1.86,.64,1);
+  pointer-events:none;
+}
+.tile.mine .star{transform:scale(1)}
+.tile.mine .inner{
+  box-shadow:0 0 0 3px var(--gold),0 2px 0 rgba(0,0,0,.35),0 8px 22px rgba(255,200,97,.4);
+}
+.tile.mine .name{background:linear-gradient(140deg,#fff2c2,var(--gold))}
+/* keep your own person legible even if flipped, so you never lose track */
+.tile.mine.out .inner{filter:grayscale(.55) brightness(.78)}
+
+/* arming mode */
+body.arming .tile .inner{animation:wobble 1.6s ease-in-out infinite}
+body.arming .tile:hover .inner{box-shadow:0 0 0 3px var(--gold),0 8px 22px rgba(255,200,97,.45)}
+@keyframes wobble{0%,100%{transform:rotate(-.5deg)}50%{transform:rotate(.5deg)}}
+body.arming .grid{cursor:crosshair}
+
+.hint{
+  text-align:center;font-size:.82rem;color:var(--gold);font-weight:600;
+  padding:.5rem;margin:.1rem auto 0;max-width:1400px;
+  background:rgba(255,200,97,.1);border:1px dashed rgba(255,200,97,.4);border-radius:12px;
+  display:none;
+}
+body.arming .hint{display:block;animation:pop .3s ease}
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:calc(1.1rem + var(--safe-b));transform:translateX(-50%) translateY(140%);
+  z-index:80;background:rgba(20,14,18,.96);border:1px solid var(--line);
+  color:var(--cream);padding:.65rem 1rem;border-radius:14px;font-size:.85rem;font-weight:600;
+  box-shadow:0 10px 34px rgba(0,0,0,.55);transition:transform .34s cubic-bezier(.34,1.56,.64,1);
+  max-width:min(92vw,26rem);text-align:center;pointer-events:none;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ---------- modal ---------- */
+.scrim{
+  position:fixed;inset:0;z-index:90;background:rgba(12,8,11,.72);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:1.1rem;
+  opacity:0;pointer-events:none;transition:opacity .24s;
+}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{
+  background:linear-gradient(165deg,#3a2533,#241a21);
+  border:1px solid var(--line);border-radius:22px;padding:1.3rem;
+  width:min(30rem,100%);max-height:86vh;overflow-y:auto;
+  box-shadow:0 24px 70px rgba(0,0,0,.6);
+  transform:translateY(18px) scale(.96);transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.scrim.show .sheet{transform:none}
+.sheet h2{font-family:'Fraunces',serif;font-size:1.2rem;margin-bottom:.2rem;color:var(--gold)}
+.sheet p.sub{color:rgba(255,247,237,.6);font-size:.85rem;margin-bottom:1rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.row .btn{flex:1;justify-content:center}
+.menu-item{
+  display:flex;width:100%;align-items:center;gap:.7rem;text-align:left;
+  background:rgba(255,247,237,.05);border:1px solid var(--line);color:var(--cream);
+  font-family:inherit;font-size:.92rem;font-weight:600;
+  padding:.8rem .9rem;border-radius:14px;cursor:pointer;margin-bottom:.45rem;
+  transition:background .16s,transform .12s;
+}
+.menu-item:hover{background:rgba(255,247,237,.12)}
+.menu-item:active{transform:scale(.98)}
+.menu-item .ico{font-size:1.1rem;width:1.4rem;text-align:center}
+.menu-item small{display:block;font-weight:400;font-size:.75rem;color:rgba(255,247,237,.5)}
+input.code{
+  width:100%;font-family:'Fraunces',serif;font-size:1.5rem;letter-spacing:.3em;text-align:center;
+  text-transform:uppercase;background:rgba(0,0,0,.3);border:1px solid var(--line);
+  color:var(--gold);border-radius:14px;padding:.7rem;margin-top:.3rem;
+}
+input.code:focus{outline:2px solid var(--gold);outline-offset:2px}
+
+/* question card */
+#qText{
+  font-family:'Fraunces',serif;font-size:clamp(1.15rem,5vw,1.6rem);line-height:1.32;
+  text-align:center;padding:1.4rem .4rem;color:var(--cream);
+}
+#qText.flip{animation:qflip .42s ease}
+@keyframes qflip{from{opacity:0;transform:rotateX(50deg) translateY(-10px)}to{opacity:1;transform:none}}
+
+/* win banner */
+#win{
+  position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+#win.show{display:flex}
+#winCard{
+  background:linear-gradient(150deg,var(--gold),var(--peach));color:#3a2015;
+  font-family:'Fraunces',serif;font-weight:800;text-align:center;
+  padding:1.3rem 2rem;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.5);
+  animation:pop .5s cubic-bezier(.34,1.56,.64,1);
+}
+#winCard span{display:block;font-family:'Outfit';font-weight:600;font-size:.8rem;opacity:.75;letter-spacing:.14em;text-transform:uppercase}
+#winCard strong{font-size:clamp(1.6rem,7vw,2.4rem);display:block;margin-top:.15rem}
+.confetti{position:fixed;top:-14px;width:9px;height:14px;z-index:86;pointer-events:none;border-radius:2px}
+@keyframes fall{to{transform:translateY(105vh) rotate(var(--r));opacity:0}}
+
+footer{
+  text-align:center;color:rgba(255,247,237,.32);font-size:.7rem;
+  padding:1.4rem .8rem .6rem;max-width:1400px;margin:0 auto;
+}
+footer a{color:rgba(255,247,237,.5)}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.06s!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <h1>Guess Who?</h1>
+    <div class="spacer"></div>
+    <button class="chip" id="codeChip" title="Tap to copy — say it out loud so you're both on the same board">Game <b id="codeText">----</b></button>
+    <div class="chip count"><b id="leftCount">30</b> left</div>
+  </div>
+
+  <div class="bar">
+    <button class="btn primary" id="btnMine">★ Select My Person</button>
+    <button class="btn q" id="btnQ">🎲 Silly Question</button>
+    <div class="sep"></div>
+    <button class="btn" id="btn30" title="Rewind the board 30 seconds">↺ 30s</button>
+    <button class="btn" id="btn60" title="Rewind the board 1 minute">↺ 1m</button>
+    <button class="btn" id="btnUndo" title="Undo one flip">↶</button>
+    <button class="btn" id="btnRedo" title="Redo">↷</button>
+    <div class="sep"></div>
+    <button class="btn" id="btnBoard" title="Switch board">Board A</button>
+    <button class="btn" id="btnMenu">⋯</button>
+  </div>
+</header>
+
+<div class="hint" id="hint">Tap the character you're secretly playing as ★</div>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  Tap a face to flip it down · Double-tap the board background to undo ·
+  Avatars by <a href="https://avataaars.com/" target="_blank" rel="noopener">Avataaars</a> (CC BY 4.0), built with DiceBear
+</footer>
+
+<div id="toast"></div>
+
+<div class="scrim" id="qScrim">
+  <div class="sheet">
+    <h2>Ask each other</h2>
+    <p class="sub">No wrong answers — just vibes.</p>
+    <div id="qText"></div>
+    <div class="row">
+      <button class="btn" id="qClose">Close</button>
+      <button class="btn primary" id="qNext">Another →</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="mScrim">
+  <div class="sheet">
+    <h2>Menu</h2>
+    <p class="sub">Game <b id="mCode"></b></p>
+    <button class="menu-item" id="mNew"><span class="ico">🎲</span><span>New game<small>Fresh code, fresh 30 characters</small></span></button>
+    <button class="menu-item" id="mJoin"><span class="ico">🔗</span><span>Join their game<small>Type in the code they read out</small></span></button>
+    <button class="menu-item" id="mReset"><span class="ico">↻</span><span>Reset this board<small>Stand every tile back up</small></span></button>
+    <button class="menu-item" id="mClearStar"><span class="ico">★</span><span>Clear my person<small>Un-star your secret character</small></span></button>
+    <button class="menu-item" id="mSound"><span class="ico">🔊</span><span>Sound<small id="mSoundState">On</small></span></button>
+    <button class="menu-item" id="mHelp"><span class="ico">?</span><span>How to play</span></button>
+    <div class="row"><button class="btn" id="mClose">Done</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="jScrim">
+  <div class="sheet">
+    <h2>Join their game</h2>
+    <p class="sub">Whoever started the game reads out their 4-letter code. Same code = same 30 characters.</p>
+    <input class="code" id="jInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+    <div class="row">
+      <button class="btn" id="jCancel">Cancel</button>
+      <button class="btn primary" id="jGo">Join</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="hScrim">
+  <div class="sheet">
+    <h2>How to play</h2>
+    <p class="sub">Built for two people on FaceTime.</p>
+    <button class="menu-item"><span class="ico">1</span><span>Same code<small>One of you taps New game and reads the 4 letters out. The other taps Join. Now you're both looking at the same 30 people.</small></span></button>
+    <button class="menu-item"><span class="ico">2</span><span>Pick your person<small>Hit Select My Person and tap someone. They get a gold star — that's who the other player is trying to guess.</small></span></button>
+    <button class="menu-item"><span class="ico">3</span><span>Ask anything<small>"Would they have worked at a Starbucks?" "Were they in a frat?" Stuck? Hit Silly Question.</small></span></button>
+    <button class="menu-item"><span class="ico">4</span><span>Flip them down<small>Tap anyone who's out. Flipped too many? Rewind 30 seconds or a full minute.</small></span></button>
+    <div class="row"><button class="btn primary" id="hClose">Got it</button></div>
+  </div>
+</div>
+
+<div id="win"><div id="winCard"><span>It has to be</span><strong id="winName"></strong></div></div>
+
+<script>
+/* ===== inlined artwork: 60 characters, no network needed ===== */
+var FACES = /*FACES*/;
+var POOL = Object.keys(FACES);
+
+var QUESTIONS = [
+"Have they ever worked at a Starbucks?","Do they own a cat?","Were they in a frat or a sorority?",
+"Do they have a podcast?","Would they cry at a Pixar movie?","Do they own a Stanley cup?",
+"Have they been to Coachella?","Do they still post on Facebook?","Could they survive a week in the woods?",
+"Do they know how to change a tire?","Have they ever been fired?","Do they text in full sentences with punctuation?",
+"Would they order the exact same thing every single time?","Have they read a self-help book this year?",
+"Do they own more than three houseplants?","Would they win a bar fight?","Do they actually update their LinkedIn?",
+"Have they ever done stand-up?","Do they put ketchup on eggs?","Would they know what to do in an emergency?",
+"Do they have strong opinions about mattresses?","Do they say “no worries if not”?","Would they be good at karaoke?",
+"Do they own a label maker?","Have they gone to a concert alone?","Do they still have their childhood email address?",
+"Would they be the first to leave a party?","Do they own a bread machine?","Have they ever ghosted somebody?",
+"Do they know every word to a Taylor Swift song?","Would they pick up a hitchhiker?","Do they have a signature dish?",
+"Have they ever been on a jury?","Do they fold their laundry the same day?","Would they enjoy a silent retreat?",
+"Do they own a genuinely nice tea kettle?","Have they ever run a marathon?","Do they screenshot everything?",
+"Would they haggle at a flea market?","Do they have a barber they're loyal to?","Have they ever been in a wedding party?",
+"Do they cry at commercials?","Would they be good in a group project?","Do they own a truck?",
+"Have they been to therapy?","Do they have a burner Instagram?","Would they eat gas station sushi?",
+"Do they know how to sail?","Have they ever dyed their hair badly?","Do they iron their clothes?",
+"Would they last on a reality show?","Do they wear a fanny pack unironically?","Have they ever hosted Thanksgiving?",
+"Do they call their mom every week?","Would they be a good getaway driver?","Do they have a favorite pen?",
+"Have they ever been in a fistfight?","Do they take their shoes off inside?","Would they name a pet after a food?",
+"Do they own an espresso machine they never use?","Have they fallen asleep in a movie theater?",
+"Do they know their zodiac sign?","Would they be the designated driver?","Do they remember Blockbuster?",
+"Have they ever quit a job dramatically?","Do they carry cash?","Would they enjoy a haunted house?",
+"Do they have a signature drink order?","Have they been sunburned so bad it peeled?","Do they read the terms and conditions?",
+"Would they survive being famous?","Do their hiking boots have actual miles on them?","Have they ever cut their own bangs?",
+"Do they leave voicemails?","Would they be good at poker?","Do they give lake house or city apartment?",
+"Have they ever gotten a tattoo they regret?","Do they eat leftovers cold?","Would they volunteer to go first?",
+"Do they have a Costco membership?","Have they ever been in a band?","Do they use a paper planner?",
+"Would they say yes to skydiving?","Do they have a nemesis?","Have they ever won a trophy?",
+"Can they whistle really loudly?","Would they be the mom friend?","Are they still using their 2011 password?",
+"Do they own an air fryer?","Would they finish a book they hate?","Do they have a lucky number?",
+"Have they ever cried in a Chipotle?","Do they name their car?","Would they survive a zombie apocalypse?",
+"Do they sing in the shower?","Have they ever returned something after using it?","Do they believe in ghosts?"
+];
+
+/* ---------- deterministic shuffle so both phones agree ---------- */
+function hashCode(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function rosterFor(code){
+  var r=rng(hashCode('gw:'+code)),a=POOL.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
+  return a.slice(0,30);
+}
+function newCode(){var L='ABCDEFGHJKLMNPQRSTUVWXYZ',s='';for(var i=0;i<4;i++)s+=L[Math.floor(Math.random()*L.length)];return s}
+
+/* ---------- state ---------- */
+var S={code:'',roster:[],a:{},b:{},mine:null,board:'a'};
+var hist=[],redoStack=[],arming=false,sound=true,prevLeft=null,qDeck=[];
+var tiles={},KEY='guesswho:v2';
+
+function curSet(){return S.board==='a'?S.a:S.b}
+function snap(){return{t:Date.now(),a:Object.keys(S.a),b:Object.keys(S.b),mine:S.mine}}
+function restore(s){
+  S.a={};s.a.forEach(function(n){S.a[n]=1});
+  S.b={};s.b.forEach(function(n){S.b[n]=1});
+  S.mine=s.mine;
+}
+function commit(){hist.push(snap());redoStack=[];save();paint()}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify({
+    code:S.code,board:S.board,sound:sound,
+    hist:hist.slice(-400),redo:redoStack.slice(-40)
+  }))}catch(e){}
+}
+function load(){
+  try{
+    var d=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(!d||!d.code||!d.hist||!d.hist.length)return false;
+    S.code=d.code;S.board=d.board==='b'?'b':'a';sound=d.sound!==false;
+    S.roster=rosterFor(S.code);
+    hist=d.hist;redoStack=d.redo||[];
+    restore(hist[hist.length-1]);
+    return true;
+  }catch(e){return false}
+}
+
+/* ---------- audio ---------- */
+var actx=null;
+function beep(freq,dur,type,vol){
+  if(!sound)return;
+  try{
+    actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    var o=actx.createOscillator(),g=actx.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(0,actx.currentTime);
+    g.gain.linearRampToValueAtTime(vol||.08,actx.currentTime+.012);
+    g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+(dur||.12));
+    o.connect(g);g.connect(actx.destination);
+    o.start();o.stop(actx.currentTime+(dur||.12)+.02);
+  }catch(e){}
+}
+function chime(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,.34,'triangle',.09)},i*95)})}
+
+/* ---------- ui bits ---------- */
+var toastT;
+function toast(msg){
+  var el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('show')},2100);
+}
+function openS(id){document.getElementById(id).classList.add('show')}
+function closeS(id){document.getElementById(id).classList.remove('show')}
+
+/* ---------- board build & paint ---------- */
+function build(){
+  var g=document.getElementById('grid');
+  g.innerHTML='';tiles={};
+  S.roster.forEach(function(name,i){
+    var b=document.createElement('button');
+    b.className='tile';b.style.animationDelay=(i*17)+'ms';
+    b.setAttribute('aria-label',name);
+    b.innerHTML='<span class="inner"><span class="art">'+FACES[name]+'</span>'+
+                '<span class="name">'+name+'</span><span class="star">★</span></span>';
+    b.addEventListener('click',function(){tap(name)});
+    g.appendChild(b);tiles[name]=b;
+  });
+  paint(true);
+}
+function paint(silent){
+  var set=curSet(),left=0;
+  S.roster.forEach(function(n){
+    var t=tiles[n];if(!t)return;
+    var out=!!set[n];
+    t.classList.toggle('out',out);
+    t.classList.toggle('mine',S.mine===n);
+    t.setAttribute('aria-pressed',out?'true':'false');
+    t.setAttribute('aria-label',n+(S.mine===n?' — your person':'')+(out?' — ruled out':''));
+    if(!out)left++;
+  });
+  document.getElementById('leftCount').textContent=left;
+  document.getElementById('btnUndo').disabled=hist.length<2;
+  document.getElementById('btnRedo').disabled=redoStack.length===0;
+  document.getElementById('btnBoard').textContent='Board '+S.board.toUpperCase();
+  document.getElementById('codeText').textContent=S.code;
+  document.getElementById('mCode').textContent=S.code;
+
+  if(left===1&&prevLeft!==1&&!silent){
+    var last=S.roster.filter(function(n){return !set[n]})[0];
+    celebrate(last);
+  }
+  if(left!==1)hideWin();
+  prevLeft=left;
+}
+
+/* ---------- actions ---------- */
+function tap(name){
+  if(arming){
+    S.mine=(S.mine===name)?null:name;
+    setArming(false);
+    beep(S.mine?880:400,.16,'triangle',.09);
+    toast(S.mine?('You are '+name+' ★'):'Cleared');
+    commit();return;
+  }
+  var set=curSet();
+  if(set[name]){delete set[name];beep(340,.1,'sine',.06)}
+  else{set[name]=1;beep(180,.13,'square',.05)}
+  commit();
+}
+function setArming(on){
+  arming=on;
+  document.body.classList.toggle('arming',on);
+  var b=document.getElementById('btnMine');
+  b.classList.toggle('armed',on);
+  b.textContent=on?'✕ Cancel':'★ Select My Person';
+}
+
+/* rewind: find the newest snapshot at or before the cutoff, truncate back to it.
+   original timestamps are preserved, so a later 1m rewind still measures from now. */
+function rewind(secs){
+  var cut=Date.now()-secs*1000,i=0;
+  for(var k=0;k<hist.length;k++){if(hist[k].t<=cut)i=k;else break}
+  if(i===hist.length-1){toast('Nothing to undo in the last '+(secs<60?secs+' seconds':'minute'));return}
+  var removed=hist.splice(i+1);
+  redoStack.push(removed);
+  restore(hist[hist.length-1]);
+  beep(520,.2,'triangle',.08);
+  toast('Rewound '+(secs<60?secs+'s':'1 min')+' · '+removed.length+' change'+(removed.length===1?'':'s')+' undone');
+  save();paint();
+}
+function undoOne(){
+  if(hist.length<2){toast('Nothing to undo');return}
+  redoStack.push([hist.pop()]);
+  restore(hist[hist.length-1]);
+  beep(440,.1,'sine',.07);save();paint();
+}
+function redo(){
+  var chunk=redoStack.pop();
+  if(!chunk||!chunk.length){toast('Nothing to redo');return}
+  chunk.forEach(function(s){hist.push(s)});
+  restore(hist[hist.length-1]);
+  beep(660,.1,'sine',.07);save();paint();
+}
+function resetBoard(){
+  if(S.board==='a')S.a={};else S.b={};
+  commit();toast('Board reset');beep(300,.18,'triangle',.07);
+}
+function startGame(code){
+  S.code=code;S.roster=rosterFor(code);
+  S.a={};S.b={};S.mine=null;S.board='a';
+  hist=[snap()];redoStack=[];prevLeft=null;
+  qDeck=[];hideWin();save();build();
+}
+
+/* ---------- celebration ---------- */
+function celebrate(name){
+  document.getElementById('winName').textContent=name;
+  document.getElementById('win').classList.add('show');
+  chime();
+  var cols=['#ffc861','#ff9a76','#ff6b6b','#7fb69a','#8e6bb3','#fff7ed'];
+  for(var i=0;i<70;i++){
+    (function(i){
+      var d=document.createElement('div');
+      d.className='confetti';
+      d.style.left=Math.random()*100+'vw';
+      d.style.background=cols[i%cols.length];
+      d.style.setProperty('--r',(Math.random()*720-360)+'deg');
+      d.style.animation='fall '+(1.6+Math.random()*1.5)+'s cubic-bezier(.2,.6,.5,1) '+(Math.random()*.5)+'s forwards';
+      document.body.appendChild(d);
+      setTimeout(function(){d.remove()},3800);
+    })(i);
+  }
+  setTimeout(hideWin,2600);
+}
+function hideWin(){document.getElementById('win').classList.remove('show')}
+
+/* ---------- questions ---------- */
+function nextQ(){
+  if(!qDeck.length){
+    qDeck=QUESTIONS.slice();
+    for(var i=qDeck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=qDeck[i];qDeck[i]=qDeck[j];qDeck[j]=t}
+  }
+  var el=document.getElementById('qText');
+  el.textContent=qDeck.pop();
+  el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip');
+  beep(700,.09,'triangle',.05);
+}
+
+/* ---------- wiring ---------- */
+document.getElementById('btnMine').addEventListener('click',function(){setArming(!arming)});
+document.getElementById('btnQ').addEventListener('click',function(){nextQ();openS('qScrim')});
+document.getElementById('qNext').addEventListener('click',nextQ);
+document.getElementById('qClose').addEventListener('click',function(){closeS('qScrim')});
+document.getElementById('btn30').addEventListener('click',function(){rewind(30)});
+document.getElementById('btn60').addEventListener('click',function(){rewind(60)});
+document.getElementById('btnUndo').addEventListener('click',undoOne);
+document.getElementById('btnRedo').addEventListener('click',redo);
+document.getElementById('btnBoard').addEventListener('click',function(){
+  S.board=S.board==='a'?'b':'a';prevLeft=null;save();paint(true);
+  toast(S.board==='a'?'Your board':'Second board');
+});
+document.getElementById('btnMenu').addEventListener('click',function(){openS('mScrim')});
+document.getElementById('mClose').addEventListener('click',function(){closeS('mScrim')});
+document.getElementById('mNew').addEventListener('click',function(){
+  startGame(newCode());closeS('mScrim');
+  toast('New game — read out '+S.code);
+});
+document.getElementById('mJoin').addEventListener('click',function(){
+  closeS('mScrim');document.getElementById('jInput').value='';openS('jScrim');
+  setTimeout(function(){document.getElementById('jInput').focus()},250);
+});
+document.getElementById('mReset').addEventListener('click',function(){resetBoard();closeS('mScrim')});
+document.getElementById('mClearStar').addEventListener('click',function(){
+  if(!S.mine){toast('No person selected');return}
+  S.mine=null;commit();closeS('mScrim');toast('Cleared');
+});
+document.getElementById('mSound').addEventListener('click',function(){
+  sound=!sound;document.getElementById('mSoundState').textContent=sound?'On':'Off';
+  save();if(sound)beep(660,.12,'triangle',.08);
+});
+document.getElementById('mHelp').addEventListener('click',function(){closeS('mScrim');openS('hScrim')});
+document.getElementById('hClose').addEventListener('click',function(){closeS('hScrim')});
+document.getElementById('jCancel').addEventListener('click',function(){closeS('jScrim')});
+function doJoin(){
+  var v=(document.getElementById('jInput').value||'').toUpperCase().replace(/[^A-Z]/g,'');
+  if(v.length!==4){toast('Needs 4 letters');return}
+  startGame(v);closeS('jScrim');toast('Joined game '+v);
+}
+document.getElementById('jGo').addEventListener('click',doJoin);
+document.getElementById('jInput').addEventListener('keydown',function(e){if(e.key==='Enter')doJoin()});
+document.getElementById('codeChip').addEventListener('click',function(){
+  if(navigator.clipboard)navigator.clipboard.writeText(S.code).catch(function(){});
+  toast('Game code '+S.code+' — read it out loud');
+});
+Array.prototype.forEach.call(document.querySelectorAll('.scrim'),function(s){
+  s.addEventListener('click',function(e){if(e.target===s)s.classList.remove('show')});
+});
+document.addEventListener('keydown',function(e){
+  if(e.target.tagName==='INPUT')return;
+  var k=e.key.toLowerCase();
+  if(k==='escape'){setArming(false);Array.prototype.forEach.call(document.querySelectorAll('.scrim'),function(s){s.classList.remove('show')})}
+  else if(k==='u')undoOne();
+  else if(k==='r')redo();
+  else if(k==='q'){nextQ();openS('qScrim')}
+  else if(k==='s')setArming(!arming);
+  else if(k==='3')rewind(30);
+  else if(k==='6')rewind(60);
+});
+/* double-tap empty board space = undo */
+document.getElementById('grid').addEventListener('dblclick',function(e){
+  if(e.target===this)undoOne();
+});
+
+/* ---------- boot ---------- */
+if(load()){build()}
+else{startGame(newCode());setTimeout(function(){openS('hScrim')},600)}
+</script>
+</body>
+</html>
